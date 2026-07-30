@@ -1,0 +1,17 @@
+##
+## Railway service configuration for kit-openclaw-gateway.
+##
+## This service is built from the Dockerfile at the repository root, which
+## produces a minimal runtime image running the OpenClaw gateway via:
+##   ENTRYPOINT ["tini", "-s", "--"]
+##   CMD ["node", "openclaw.mjs", "gateway"]
+##
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+numReplicas = 1
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
