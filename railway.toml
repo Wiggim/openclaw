@@ -10,6 +10,7 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
+buildCommand = "DOCKER_BUILDKIT=0 docker build ."
 
 [deploy]
 numReplicas = 1
