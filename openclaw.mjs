@@ -1,12 +1,25 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { access } from "node:fs/promises";
 import module from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+// K.I.T.: Render's Docker Command now replaces the image ENTRYPOINT, so the K.I.T. boot step (chat endpoint on,
+// text-only "kit" agent, boot log) runs here instead: once, on Render only, just before `openclaw gateway` starts.
+{
+  const kitArgs = process.argv.slice(2);
+  const kitSub = kitArgs[kitArgs.indexOf("gateway") + 1];
+  if (process.env.RENDER && !process.env.KIT_BOOT_RAN && kitArgs.includes("gateway") && (kitSub === undefined || kitSub === "run" || kitSub.startsWith("-")) && existsSync("/app/kit-boot.sh")) {
+    process.env.KIT_BOOT_RAN = "1";
+    try {
+      spawnSync("sh", ["-l", "/app/kit-boot.sh"], { stdio: "inherit", env: { ...process.env, KIT_BOOT_CMD: process.argv.slice(1).join(" ") }, timeout: 600_000 });
+    } catch {}
+  }
+}
 
 const MIN_NODE_22 = { major: 22, minor: 22, patch: 3 };
 const MIN_NODE_24 = { major: 24, minor: 15, patch: 0 };
