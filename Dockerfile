@@ -346,6 +346,9 @@ RUN --mount=type=cache,id=apt-cache,target=/var/cache/apt \
 RUN ln -sf /app/openclaw.mjs /usr/local/bin/openclaw \
  && chmod 755 /app/openclaw.mjs
 
+# K.I.T.: boot step run by the ENTRYPOINT below (chat endpoint on, text-only "kit" agent, boot log).
+COPY --chown=node:node kit-boot.sh /app/kit-boot.sh
+
 # Pre-create default named-volume mount points so first-run Docker volumes copy
 # node ownership from the image instead of starting as root-owned directories.
 # NOTE: /home/node/.config must be created with node ownership first so that
@@ -382,5 +385,5 @@ USER node
 # For external access from host/ingress, override bind to "lan" and set auth.
 HEALTHCHECK --interval=3m --timeout=10s --start-period=15s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:18789/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-ENTRYPOINT ["tini","-s","--","sh","-lc","openclaw config set gateway.http.endpoints.chatCompletions.enabled true --strict-json && { WS=\"${OPENCLAW_WORKSPACE_DIR:-$HOME/.openclaw/workspace}\"; KWS=\"${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/workspace-kit\"; LOG=\"$WS/memory/kit-gateway-boot.md\"; mkdir -p \"$WS/memory\" 2>/dev/null || LOG=/tmp/kit-gateway-boot.md; { echo \"# K.I.T. gateway boot $(date -u +%Y-%m-%dT%H:%M:%SZ)\"; if ! timeout 90 openclaw config get agents.entries.kit --json >/dev/null 2>&1 </dev/null; then echo \"## agents add\"; timeout 90 openclaw agents add kit --workspace \"$KWS\" --non-interactive </dev/null 2>&1 | tail -n 25; fi; if ! timeout 90 openclaw config get agents.entries.kit --json >/dev/null 2>&1 </dev/null; then echo \"## patch\"; printf '%s' '{\"agents\":{\"entries\":{\"main\":{\"default\":true},\"kit\":{\"tools\":{\"deny\":[\"*\"]}}}}}' > /tmp/kit-agent.json; timeout 90 openclaw config patch --file /tmp/kit-agent.json </dev/null 2>&1 | tail -n 25; fi; echo \"## deny all tools\"; timeout 90 openclaw config set agents.entries.kit.tools.deny '[\"*\"]' --strict-json </dev/null 2>&1 | tail -n 15; echo \"## agents\"; timeout 90 openclaw config get agents.entries --json </dev/null 2>&1 | tail -n 40; } > \"$LOG\" 2>&1; cat \"$LOG\"; true; } && exec \"$@\"","--"]
+ENTRYPOINT ["tini", "-s", "--", "sh", "-l", "/app/kit-boot.sh"]
 CMD ["node", "openclaw.mjs", "gateway"]
